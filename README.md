@@ -54,7 +54,7 @@ kt-wrapped
 | Option          | Description                                        |
 | --------------- | -------------------------------------------------- |
 | `--year, -y`    | Generate wrapped for a specific year               |
-| `--web, -w`     | Open the interactive dashboard instead of the card |
+| `--web, -w`     | Skip the card and open the interactive dashboard   |
 | `--help, -h`    | Show help message                                  |
 | `--version, -v` | Show version number                                |
 
@@ -67,6 +67,7 @@ kt-wrapped
 - Shareable PNG image
 - Inline image display (Ghostty, Kitty, iTerm2, WezTerm, Konsole)
 - Auto-copy to clipboard
+- Interactive dashboard in your browser
 
 ## Terminal Support
 
@@ -88,10 +89,11 @@ The tool generates:
 1. **Terminal Summary** — Quick stats overview in your terminal
 2. **PNG Image** — A beautiful, shareable wrapped card saved to your home directory
 3. **Clipboard** — Automatically copies the image to your clipboard
+4. **Dashboard** — An interactive page in your browser, if you say yes when asked (or pass `--web`)
 
 ### Interactive dashboard
 
-`npx kt-wrapped --web` writes a single self-contained HTML file to your temp folder and opens it. It works offline and loads nothing from the internet. Click a day, week, model or project to filter everything else; shift-click days to pick a range; click a session to see its per-model breakdown. Filters are kept in the URL, so a reload keeps your view.
+After the card, the CLI asks whether to open an interactive dashboard; `npx kt-wrapped --web` skips the card and goes straight there. The dashboard is a single self-contained HTML file, saved to a private folder in your temp directory and opened in your browser. It works offline and loads nothing from the internet. Click a day, week, model or project to filter everything else; shift-click days to pick a range; click a session to see its per-model breakdown. Filters are kept in the URL, so a reload keeps your view.
 
 The page shows activity by day and week, models with token and cost breakdowns, projects, sessions, tools used, and when in the week you work. "Prompts" are messages you typed (trigger-fired turns are left out); "requests" are model calls.
 
