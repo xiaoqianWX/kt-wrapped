@@ -107,13 +107,13 @@ The page shows activity by day and week, models with token and cost breakdowns, 
 
 No data is sent anywhere. Everything is processed locally.
 
-Token pricing for cost estimates is also local and versioned in:
+Token pricing for cost estimates checks the local versioned table first:
 
 ```
 src/pricing-data.ts
 ```
 
-If a model is missing from that table, cost is treated as unavailable for that model until it is added in a new release.
+When a model is missing from that table, `kt-wrapped` falls back lazily to [models.dev](https://models.dev/api.json) and then LiteLLM's pricing table. If a model is still unavailable (or offline), its cost is omitted.
 
 ## Building
 

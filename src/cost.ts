@@ -4,6 +4,7 @@ import {
   getLongContextBillingScope,
   getLongContextInputThreshold,
   getModelPricing,
+  preloadModelPricing,
 } from "./pricing";
 
 type SessionModelUsageTotals = {
@@ -18,6 +19,8 @@ type SessionModelUsageTotals = {
 };
 
 export async function calculateUsageCostFromEvents(events: CodexUsageEvent[]): Promise<number> {
+  await preloadModelPricing(events.map((event) => event.model));
+
   // GPT-5.4 uses the long-context rate for its full session; newer models apply it per request.
   const sessionModelUsageTotals = new Map<string, SessionModelUsageTotals>();
   const policyByModel = new Map<string, { scope: "session" | "request"; threshold: number }>();
@@ -85,6 +88,8 @@ export async function calculateUsageCostFromEvents(events: CodexUsageEvent[]): P
  * null = no price for the model.
  */
 export async function calculateEventCostsUSD(events: CodexUsageEvent[]): Promise<Array<number | null>> {
+  await preloadModelPricing(events.map((event) => event.model));
+
   const policyByModel = new Map<string, { scope: "session" | "request"; threshold: number }>();
   const keys: string[] = [];
   const longContextByKey = new Map<string, boolean>();

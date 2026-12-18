@@ -1,15 +1,26 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import { join } from "node:path";
 import { collectKtDashboardData, type CodexUsageEvent, type KtDashboardData } from "./collector";
 import { calculateEventCostsUSD, calculateUsageCostFromEvents } from "./cost";
+import { __testing as pricingTesting } from "./pricing";
 import { buildDashboardPayload } from "./web/adapter";
 import { renderDashboardHtml } from "./web/render";
 import { toDayNumber } from "./web/types";
 
 const dirs: string[] = [];
+const originalFetch = globalThis.fetch;
+
+beforeEach(() => {
+  pricingTesting.resetPricingCache();
+  globalThis.fetch = (async () =>
+    new Response("{}", { status: 200, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+});
+
 afterEach(async () => {
+  globalThis.fetch = originalFetch;
+  pricingTesting.resetPricingCache();
   while (dirs.length) await rm(dirs.pop()!, { recursive: true, force: true });
 });
 

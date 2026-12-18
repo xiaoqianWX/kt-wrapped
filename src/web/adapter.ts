@@ -206,7 +206,7 @@ export async function buildDashboardPayload(defaultYear: number, overrides: Dash
     theme: THEME,
     generatedAt: Date.now(),
     defaultYear,
-    costNote: "Estimated from kt-wrapped's local API price table",
+    costNote: "Estimated at API list prices",
     hasCacheWrite,
     hasReasoning,
     models: modelIds.map((id, i) => ({ id, name: getModelDisplayName(id), priced: modelPriced[i] })),
