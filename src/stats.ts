@@ -2,6 +2,12 @@ import type { CodexStats, ModelStats, ProviderStats, WeekdayActivity } from "./t
 import { collectKtUsageData, type CodexUsageEvent } from "./collector";
 import { calculateUsageCostFromEvents } from "./cost";
 import { getModelDisplayName, getModelProvider, getProviderDisplayName } from "./models";
+import {
+  buildTokenRateChart,
+  localDayNumber,
+  parseDateKeyToDayNumber,
+  recordDailyModelTokens,
+} from "./rates";
 
 type ModelUsageTotals = {
   inputTokens: number;
@@ -22,6 +28,9 @@ export async function calculateStats(year: number): Promise<CodexStats> {
   }
 
   const modelUsageTotals = new Map<string, ModelUsageTotals>();
+  const rateDailyTotals = new Map<number, number>();
+  const rateDailyByModel = new Map<number, Map<string, number>>();
+  const nowMs = Date.now();
 
   let totalInputTokens = 0;
   let totalCachedInputTokens = 0;
@@ -44,6 +53,21 @@ export async function calculateStats(year: number): Promise<CodexStats> {
     usage.outputTokens += event.outputTokens;
     usage.reasoningTokens += event.reasoningOutputTokens;
     usage.totalTokens += eventTotal;
+
+    if (eventTotal > 0) {
+      const tsMs = Date.parse(event.timestamp);
+      if (Number.isFinite(tsMs) && tsMs <= nowMs) {
+        const namedModel =
+          event.model && event.model !== "unknown" ? getModelDisplayName(event.model) : null;
+        recordDailyModelTokens(
+          rateDailyTotals,
+          rateDailyByModel,
+          localDayNumber(tsMs),
+          namedModel,
+          eventTotal
+        );
+      }
+    }
   }
 
   const providerCounts = new Map<string, number>();
@@ -97,6 +121,21 @@ export async function calculateStats(year: number): Promise<CodexStats> {
   const daysSinceFirstSession = Math.floor((Date.now() - firstSessionDate.getTime()) / (1000 * 60 * 60 * 24));
   const totalCost = await calculateUsageCostFromEvents(usageData.events);
 
+  const activityHintDays = new Set<number>();
+  for (const [dateKey, count] of dailyActivity.entries()) {
+    if (count > 0) {
+      const day = parseDateKeyToDayNumber(dateKey);
+      if (day !== null) activityHintDays.add(day);
+    }
+  }
+  const tokenRate = buildTokenRateChart({
+    year,
+    dailyTotals: rateDailyTotals,
+    dailyByModel: rateDailyByModel,
+    activityHintDays,
+    nowMs,
+  });
+
   return {
     year,
     firstSessionDate,
@@ -119,6 +158,7 @@ export async function calculateStats(year: number): Promise<CodexStats> {
     dailyActivity,
     mostActiveDay,
     weekdayActivity,
+    tokenRate,
   };
 }
 

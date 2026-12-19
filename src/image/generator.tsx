@@ -2,29 +2,34 @@ import satori from "satori";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
 import { WrappedTemplate } from "./template";
+import { TokenRateTemplate, type TokenRateBrand } from "./rate-template";
 import type { CodexStats } from "../types";
+import type { TokenRateChart } from "../rates";
 import { loadFonts } from "./fonts";
 import { layout } from "./design-tokens";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+let resvgInitPromise: Promise<void> | null = null;
+
+function ensureResvgInit(): Promise<void> {
+  if (!resvgInitPromise) {
+    resvgInitPromise = Bun.file(resvgWasm)
+      .arrayBuffer()
+      .then((buf) => initWasm(buf));
+  }
+  return resvgInitPromise;
+}
+
 export interface GeneratedImage {
   /** Full resolution PNG buffer for saving/clipboard */
   fullSize: Buffer;
-  /** Scaled PNG buffer for terminal display (80% of full size) */
+  /** Scaled PNG buffer for terminal display (75% of full size) */
   displaySize: Buffer;
 }
 
-export async function generateImage(stats: CodexStats): Promise<GeneratedImage> {
-  await initWasm(Bun.file(resvgWasm).arrayBuffer());
-  const logoDataUrl = await loadLogoDataUrl();
-
-  const svg = await satori(<WrappedTemplate stats={stats} logoDataUrl={logoDataUrl} />, {
-    width: layout.canvas.width,
-    height: layout.canvas.height,
-    fonts: await loadFonts(),
-  });
-
+async function rasterizeSvg(svg: string): Promise<GeneratedImage> {
+  await ensureResvgInit();
   const [fullSize, displaySize] = [1, 0.75].map((v) => {
     const resvg = new Resvg(svg, {
       fitTo: {
@@ -34,8 +39,39 @@ export async function generateImage(stats: CodexStats): Promise<GeneratedImage> 
     });
     return Buffer.from(resvg.render().asPng());
   });
-
   return { fullSize, displaySize };
+}
+
+export async function generateImage(stats: CodexStats): Promise<GeneratedImage> {
+  const logoDataUrl = await loadLogoDataUrl();
+
+  const svg = await satori(<WrappedTemplate stats={stats} logoDataUrl={logoDataUrl} />, {
+    width: layout.canvas.width,
+    height: layout.canvas.height,
+    fonts: await loadFonts(),
+  });
+
+  return rasterizeSvg(svg);
+}
+
+export async function generateTokenRateImage(chart: TokenRateChart): Promise<GeneratedImage> {
+  const logoDataUrl = await loadLogoDataUrl();
+  const brand: TokenRateBrand = {
+    productName: "Kohaku",
+    logoDataUrl,
+    seriesColors: ["#3A82D6", "#2D9F7C", "#D97A36"],
+    circleTopRightOpacity: 0.18,
+    circleBottomLeftOpacity: 0.14,
+    logoBorderRadius: 8,
+  };
+
+  const svg = await satori(<TokenRateTemplate chart={chart} brand={brand} />, {
+    width: layout.canvas.width,
+    height: layout.canvas.height,
+    fonts: await loadFonts(),
+  });
+
+  return rasterizeSvg(svg);
 }
 
 const DEFAULT_LOGO_CANDIDATES = [
